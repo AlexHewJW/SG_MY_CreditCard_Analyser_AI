@@ -139,29 +139,36 @@ month_data["Amount"] = pd.to_numeric(month_data["Amount"], errors="coerce").fill
 st.subheader(f"{selected_month_label} {selected_year}")
 
 if not master_df.empty:
-    with st.expander("Month actions", expanded=st.session_state.get("confirm_reset", False)):
-        if st.button("Delete this month's transactions", icon=":material/delete:"):
-            st.session_state.confirm_reset = True
+    if st.button(
+        "Delete this month's transactions",
+        icon=":material/delete:",
+        disabled=month_data.empty,
+        help="Permanently delete every transaction in the selected month.",
+    ):
+        st.session_state.confirm_reset = True
 
-        if st.session_state.get("confirm_reset"):
-            st.warning("This will permanently remove every transaction for this month.")
-            confirm_col, cancel_col = st.columns(2)
-            if confirm_col.button("Delete transactions", type="primary"):
-                st.session_state.master_df = delete_month(
-                    st.session_state.master_df,
-                    st.session_state.filter_year,
-                    st.session_state.filter_month,
-                )
-                st.session_state.reset_month_view = (
-                    st.session_state.filter_year,
-                    st.session_state.filter_month,
-                )
-                st.session_state.pop("category_filter", None)
-                del st.session_state.confirm_reset
-                st.rerun()
-            if cancel_col.button("Keep transactions"):
-                del st.session_state.confirm_reset
-                st.rerun()
+    if st.session_state.get("confirm_reset"):
+        st.warning(
+            f"This will permanently delete all transactions for "
+            f"{selected_month_label} {selected_year}."
+        )
+        confirm_col, cancel_col = st.columns(2)
+        if confirm_col.button("Delete transactions", type="primary"):
+            st.session_state.master_df = delete_month(
+                st.session_state.master_df,
+                st.session_state.filter_year,
+                st.session_state.filter_month,
+            )
+            st.session_state.reset_month_view = (
+                st.session_state.filter_year,
+                st.session_state.filter_month,
+            )
+            st.session_state.pop("category_filter", None)
+            del st.session_state.confirm_reset
+            st.rerun()
+        if cancel_col.button("Keep transactions"):
+            del st.session_state.confirm_reset
+            st.rerun()
 
     metric_spend, metric_count = st.columns(2)
     metric_spend.metric("Total spending", f"S${month_data['Amount'].sum():,.2f}")
