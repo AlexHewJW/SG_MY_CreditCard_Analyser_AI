@@ -1,7 +1,11 @@
+import logging
+
 import streamlit as st
 import torch
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 from config import SG_MAPPING, ALLOWED_CATEGORIES
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------
 # 1. RULE-BASED MATCH (FAST & PRECISE)
@@ -62,21 +66,35 @@ def process_all_transactions(transaction_list):
     """
     Core logic used by streamlit_app.py
     """
-    tokenizer, model = load_micromodel()
-    final_results = []
+    final_results = [get_local_category(name) for name in transaction_list]
+    unmatched_indices = [
+        index for index, category in enumerate(final_results) if category is None
+    ]
+    if not unmatched_indices:
+        return final_results
 
-    for name in transaction_list:
-        # Step A: Try rule-based detection first
-        match = get_local_category(name)
+    try:
+        tokenizer, model = load_micromodel()
+    except Exception:
+        logger.exception(
+            "Could not load the transaction classifier; unmatched transactions "
+            "will be categorized as Others."
+        )
+        return [
+            category if category is not None else "Others"
+            for category in final_results
+        ]
 
-        # Step B: Use AI only if rules fail
-        if not match:
-            try:
-                match = classify_with_ai(name, tokenizer, model)
-            except Exception:
-                match = "Others"
-
-        final_results.append(match)
+    for index in unmatched_indices:
+        try:
+            final_results[index] = classify_with_ai(
+                transaction_list[index], tokenizer, model
+            )
+        except Exception:
+            logger.exception(
+                "Could not classify an unmatched transaction; using Others."
+            )
+            final_results[index] = "Others"
 
     return final_results
 

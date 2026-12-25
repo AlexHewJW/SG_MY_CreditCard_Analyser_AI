@@ -1,4 +1,5 @@
 import hashlib
+import logging
 
 import pandas as pd
 import streamlit as st
@@ -9,6 +10,7 @@ from pdf_parser import extract_pdf_tables
 from transaction_service import add_transactions
 
 DEBUG_MODE = False
+logger = logging.getLogger(__name__)
 
 
 @st.dialog("Please wait", dismissible=False, icon="spinner")
@@ -263,6 +265,7 @@ if st.session_state.is_processing_pdf and "temp_df" in st.session_state:
         try:
             categories = classify_transactions_batch(descriptions) if descriptions else []
         except Exception:
+            logger.exception("Transaction batch categorization failed.")
             st.session_state.is_processing_pdf = False
             st.session_state.pop("temp_df", None)
             st.session_state.transaction_processing_error = (
@@ -321,6 +324,7 @@ if st.session_state.is_submitting_manual and "temp_manual" in st.session_state:
         try:
             category = classify_transactions_batch([data["Description"]])[0]
         except Exception:
+            logger.exception("Manual transaction categorization failed.")
             st.session_state.is_submitting_manual = False
             st.session_state.pop("temp_manual", None)
             st.session_state.transaction_processing_error = (
