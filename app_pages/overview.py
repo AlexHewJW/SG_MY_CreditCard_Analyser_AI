@@ -4,6 +4,7 @@ import altair as alt
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from config import ALLOWED_CATEGORIES
 from telemetry import log_manual_category_override
 from transaction_service import delete_month
 
@@ -290,9 +291,13 @@ if st.session_state.get("show_edit"):
     amount = st.number_input("Amount", value=float(row["Amount"]))
     transaction_date = st.date_input("Date", value=pd.to_datetime(row["Date"]))
 
-    categories = ["Food & Dining", "Transport", "Groceries", "Shopping", "Bills", "Others"]
+    categories = ALLOWED_CATEGORIES
     current_category = str(row["Category"])
-    category_index = categories.index(current_category) if current_category in categories else 5
+    category_index = (
+        categories.index(current_category)
+        if current_category in categories
+        else categories.index("Others")
+    )
     category = st.selectbox("Category", categories, index=category_index)
 
     with st.container(horizontal=True):

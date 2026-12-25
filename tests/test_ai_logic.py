@@ -12,6 +12,15 @@ class TransactionClassificationTests(unittest.TestCase):
         self.assertEqual(categories, ["Groceries", "Transport"])
         load_model.assert_not_called()
 
+    def test_travel_merchants_use_the_travel_category_without_loading_the_model(self):
+        with patch("ai_logic.load_micromodel") as load_model:
+            categories = classify_transactions_batch(
+                ["Singapore Airlines", "Agoda booking"]
+            )
+
+        self.assertEqual(categories, ["Travel", "Travel"])
+        load_model.assert_not_called()
+
     def test_model_load_failure_falls_back_to_others_for_unmatched_merchants(self):
         with patch(
             "ai_logic.load_micromodel", side_effect=RuntimeError("model unavailable")

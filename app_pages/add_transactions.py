@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from ai_logic import classify_transactions_batch
-from config import REQUIRED_COLUMNS
+from config import ALLOWED_CATEGORIES, REQUIRED_COLUMNS
 from pdf_parser import extract_pdf_tables
 from transaction_service import add_transactions
 
@@ -303,6 +303,10 @@ with st.form("manual_transaction"):
     description = st.text_input("Merchant or description")
     amount = st.number_input("Amount (S$)", min_value=0.0, step=0.01)
     transaction_date = st.date_input("Date")
+    manual_category = st.selectbox(
+        "Category",
+        ["Auto-detect", *ALLOWED_CATEGORIES],
+    )
     submit_manual = st.form_submit_button("Add transaction", type="primary")
 
 if submit_manual:
@@ -313,6 +317,7 @@ if submit_manual:
             "Description": description.strip(),
             "Amount": amount,
             "Date": transaction_date,
+            "Category": manual_category,
         }
         st.session_state.is_submitting_manual = True
         st.rerun()
@@ -322,7 +327,9 @@ if st.session_state.is_submitting_manual and "temp_manual" in st.session_state:
     with st.spinner("Adding transaction..."):
         data = st.session_state.temp_manual
         try:
-            category = classify_transactions_batch([data["Description"]])[0]
+            category = data.get("Category", "Auto-detect")
+            if category == "Auto-detect":
+                category = classify_transactions_batch([data["Description"]])[0]
         except Exception:
             logger.exception("Manual transaction categorization failed.")
             st.session_state.is_submitting_manual = False
