@@ -51,22 +51,40 @@ if DEBUG_MODE:
 duplicate_pdf = False
 if uploaded_file:
     upload_fingerprint = hashlib.sha256(uploaded_file.getvalue()).hexdigest()
-    duplicate_pdf = upload_fingerprint in st.session_state.processed_pdf_fingerprints
+    duplicate_pdf = (
+        upload_fingerprint in st.session_state.processed_pdf_fingerprints
+        and st.session_state.get("allowed_duplicate_pdf_fingerprint")
+        != upload_fingerprint
+    )
     if duplicate_pdf:
         st.warning(
-            "This exact PDF has already been imported in this browser.",
+            "This exact PDF has already been imported in this browser. "
+            "Importing it again may add duplicate transactions.",
             title="Statement already imported",
         )
-        if st.button("Choose a different statement", icon=":material/upload_file:"):
+        choose_col, import_col = st.columns(2)
+        if choose_col.button(
+            "Choose a different statement",
+            icon=":material/upload_file:",
+            width="stretch",
+        ):
             for state_key in (
                 "parsed_pdf_fingerprint",
                 "preview_df",
                 "pdf_parse_failed",
                 "pdf_parse_diagnostics",
                 "preview_editor_revision",
+                "allowed_duplicate_pdf_fingerprint",
             ):
                 st.session_state.pop(state_key, None)
             st.session_state.uploader_key += 1
+            st.rerun()
+        if import_col.button(
+            "Import anyway",
+            icon=":material/replay:",
+            width="stretch",
+        ):
+            st.session_state.allowed_duplicate_pdf_fingerprint = upload_fingerprint
             st.rerun()
     elif st.session_state.get("parsed_pdf_fingerprint") != upload_fingerprint:
         show_processing_dialog("Reading your statement and finding transactions…")
@@ -138,6 +156,7 @@ else:
         "pdf_parse_failed",
         "pdf_parse_diagnostics",
         "preview_editor_revision",
+        "allowed_duplicate_pdf_fingerprint",
     ):
         st.session_state.pop(state_key, None)
 
@@ -290,7 +309,13 @@ if st.session_state.is_processing_pdf and "temp_df" in st.session_state:
             if pdf_fingerprint and pdf_fingerprint not in st.session_state.processed_pdf_fingerprints:
                 st.session_state.processed_pdf_fingerprints.append(pdf_fingerprint)
 
-        for state_key in ("temp_df", "preview_df", "parsed_pdf_fingerprint", "pdf_parse_failed"):
+        for state_key in (
+            "temp_df",
+            "preview_df",
+            "parsed_pdf_fingerprint",
+            "pdf_parse_failed",
+            "allowed_duplicate_pdf_fingerprint",
+        ):
             st.session_state.pop(state_key, None)
         st.session_state.is_processing_pdf = False
         st.session_state.uploader_key += 1
